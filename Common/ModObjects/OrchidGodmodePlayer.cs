@@ -22,10 +22,12 @@ public class OrchidGodmodePlayer : ModPlayer
 	
 	private static Hook _csGodMode_EnabledHook;
 	private static Hook _dlGodMode_OnActivateHook;
+	private static Hook _dlGodMode_OnRightClickHook;
 		
 	internal delegate void orig_CSGodMode_Enabled(bool value);
 	// HERO's Mod has a built-in Godmode callback modcall
 	internal delegate void orig_DLGodMode_OnActivate(object self);
+	internal delegate void orig_DLGodMode_OnRightClick(object self);
 	
 	public override void Load()
 	{
@@ -60,13 +62,17 @@ public class OrchidGodmodePlayer : ModPlayer
 				MethodInfo dlGodModeService = dlGodMode.GetMethod("OnActivate", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 				if (dlGodModeService is not null) 
 					Mod.Logger.Debug("OrchidGuardian: Found DragonLensGodmode.OnActivate method");
-				if (dlGodModeState is not null && dlGodModeService is not null)
+				MethodInfo dlDogModeService = dlGodMode.GetMethod("OnRightClick", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				if (dlDogModeService is not null) 
+					Mod.Logger.Debug("OrchidGuardian: Found DragonLensGodmode.OnRightClick method");
+				if (dlGodModeState is not null && dlGodModeService is not null && dlDogModeService is not null)
 				{
 					DLGodModeState = dlGodModeState;
 
 					_dlGodMode_OnActivateHook = new Hook(dlGodModeService, Detour_DLGodMode_OnActivate);
-					if (_dlGodMode_OnActivateHook.IsApplied) 
-						Mod.Logger.DebugFormat("OrchidGuardian: DragonLens Godmode hook seemingly applied!");
+					_dlGodMode_OnRightClickHook = new Hook(dlDogModeService, Detour_DLGodMode_OnRightClick);
+					if (_dlGodMode_OnActivateHook.IsApplied && _dlGodMode_OnRightClickHook.IsApplied) 
+						Mod.Logger.DebugFormat("OrchidGuardian: DragonLens Godmode hooks applied!");
 
 					if (DLGodModeState.GetValue(null) is bool state)
 					{
@@ -97,6 +103,16 @@ public class OrchidGodmodePlayer : ModPlayer
 		}
 	}
 	
+	private void Detour_DLGodMode_OnRightClick(orig_DLGodMode_OnRightClick orig, object self)
+	{
+		orig(self);
+		if (DLGodModeState?.GetValue(null) is bool state)
+		{
+			Mod.Logger.DebugFormat("OrchidGuardian: Setting DragonLens godmode state to {0}", state);
+			DragonLensGodMode = state;
+		}
+	}
+	
 	public override void Unload()
 	{
 		DragonLens = null;
@@ -112,5 +128,7 @@ public class OrchidGodmodePlayer : ModPlayer
 		
 		_dlGodMode_OnActivateHook?.Dispose();
 		_dlGodMode_OnActivateHook = null;
+		_dlGodMode_OnRightClickHook?.Dispose();
+		_dlGodMode_OnRightClickHook = null;
 	}
 }
