@@ -14,6 +14,9 @@ namespace OrchidMod.Content.Guardian.Projectiles.Quarterstaves;
 
 public class ThoriumVoidQuarterstaffProjectile : OrchidModGuardianProjectile
 {
+	public static int ThoriumLightCurseID { get; private set; } = -1;
+	public static int ThoriumVoidDustID { get; private set; } = -1;
+	
 	private static Texture2D TextureMain;
 	private static Texture2D TextureGlow;
 	
@@ -29,6 +32,11 @@ public class ThoriumVoidQuarterstaffProjectile : OrchidModGuardianProjectile
 
 	public override void SetStaticDefaults()
 	{
+		if (OrchidMod.ThoriumMod is { } thoriumMod)
+		{
+			ThoriumLightCurseID = thoriumMod.Find<ModBuff>("LightCurse").Type;
+			if (!Main.dedServ) ThoriumVoidDustID = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
+		}
 	}
 
 	public override void SafeSetDefaults()
@@ -171,16 +179,12 @@ public class ThoriumVoidQuarterstaffProjectile : OrchidModGuardianProjectile
 			}
 		}
 		
-		if (OrchidMod.ThoriumMod is {} thoriumMod)
+		if (!Main.dedServ && ThoriumVoidDustID != -1 && Main.rand.NextBool(6))
 		{
-			int dustType = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
-			if (Main.rand.NextBool(6))
-			{
-				Dust dust = Dust.NewDustDirect(Projectile.Center - new Vector2(12), 24, 24, dustType);
-				dust.velocity = -Projectile.velocity * 0.5f * (Main.rand.NextFloat() + 0.5f);
-				dust.scale = Main.rand.NextFloat(2f) + 0.5f;
-				dust.fadeIn = 1f;
-			}
+			Dust dust = Dust.NewDustDirect(Projectile.Center - new Vector2(12), 24, 24, ThoriumVoidDustID);
+			dust.velocity = -Projectile.velocity * 0.5f * (Main.rand.NextFloat() + 0.5f);
+			dust.scale = Main.rand.NextFloat(2f) + 0.5f;
+			dust.fadeIn = 1f;
 		}
 		Lighting.AddLight(Projectile.Center, new Color(57, 0, 86).ToVector3());
 		
@@ -196,15 +200,16 @@ public class ThoriumVoidQuarterstaffProjectile : OrchidModGuardianProjectile
 	public override void SafeOnHitNPC(NPC target, NPC.HitInfo hit, int damageDone, Player player, OrchidGuardian guardian)
 	{
 		Projectile.timeLeft = 20;
-		if (OrchidMod.ThoriumMod is {} thoriumMod)
-		{
-			int debuffType = OrchidMod.ThoriumMod.Find<ModBuff>("LightCurse").Type;
-			target.AddBuff(debuffType, 60);
 			
-			int dustType = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
+		if (ThoriumLightCurseID != -1)
+			target.AddBuff(ThoriumLightCurseID, 180);
+		else target.AddBuff(BuffID.ShadowFlame, 120);
+		
+		if (!Main.dedServ && ThoriumVoidDustID != -1)
+		{
 			for (int i = 0; i < 4; i++)
 			{
-				Dust dust = Dust.NewDustDirect(target.Center, 0, 0, dustType);
+				Dust dust = Dust.NewDustDirect(target.Center, 0, 0, ThoriumVoidDustID);
 				dust.velocity *= Main.rand.NextFloat() * 2.0f + 0.5f;
 				dust.scale = Main.rand.NextFloat() + 0.5f;
 				dust.fadeIn = 1f;
@@ -214,12 +219,11 @@ public class ThoriumVoidQuarterstaffProjectile : OrchidModGuardianProjectile
 
 	public override void OnKill(int timeLeft)
 	{
-		if (OrchidMod.ThoriumMod is {} thoriumMod)
+		if (!Main.dedServ && ThoriumVoidDustID != -1)
 		{
-			int dustType = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
 			for (int i = 0; i < 10; i++)
 			{
-				Dust dust = Dust.NewDustDirect(Projectile.Center, 0, 0, dustType);
+				Dust dust = Dust.NewDustDirect(Projectile.Center, 0, 0, ThoriumVoidDustID);
 				dust.velocity *= Main.rand.NextFloat(2f);
 				dust.scale = Main.rand.NextFloat() + 0.5f;
 				dust.fadeIn = 1f;

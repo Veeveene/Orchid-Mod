@@ -24,6 +24,23 @@ namespace OrchidMod.Content.Guardian.UI
 {
 	public class GuardianUIState : OrchidUIState
 	{
+		public GuardianUIState()
+		{
+			Instance = this;
+			TextureCustomOffCache = new();
+			TextureCustomOnCache = new();
+			TextureCustomReadyCache = new();
+			
+			textureFallbackOn = ModContent.Request<Texture2D>("OrchidMod/Content/Guardian/UI/Textures/FallbackOn", AssetRequestMode.ImmediateLoad).Value;
+			textureFallbackOn.Name = "FallbackOn";
+			textureFallbackOff = ModContent.Request<Texture2D>("OrchidMod/Content/Guardian/UI/Textures/FallbackOff", AssetRequestMode.ImmediateLoad).Value;
+			textureFallbackOff.Name = "FallbackOff";
+			textureFallbackReady = ModContent.Request<Texture2D>("OrchidMod/Content/Guardian/UI/Textures/FallbackReady", AssetRequestMode.ImmediateLoad).Value;
+			textureFallbackReady.Name = "FallbackReady";
+		}
+
+		public static OrchidUIState Instance { get; private set; }
+
 		public static bool NeedTextureReload;
 
 		[CanBeNull]
@@ -104,10 +121,6 @@ namespace OrchidMod.Content.Guardian.UI
 			=> layers.FindIndex(layer => layer.Name.Equals("Vanilla: Resource Bars"));
 		public override void OnInitialize()
 		{
-			TextureCustomReadyCache = new();
-			TextureCustomOffCache = new();
-			TextureCustomOnCache = new();
-
 			ReloadTextures();
 
 			Width.Set(0f, 0f);
@@ -128,6 +141,8 @@ namespace OrchidMod.Content.Guardian.UI
 
 		public static void ReloadTextures()
 		{
+			if (Main.dedServ) return;
+			
 			string path = "OrchidMod/Content/Guardian/UI/Textures/";
 			textureHammerMain = ModContent.Request<Texture2D>(path + "HammerBar", AssetRequestMode.ImmediateLoad).Value;
 			textureHammerIcon = ModContent.Request<Texture2D>(path + "HammerIcon1", AssetRequestMode.ImmediateLoad).Value;

@@ -26,8 +26,8 @@ namespace OrchidMod.Content.Guardian.Weapons.Quarterstaves
 	[CrossmodContent("ThoriumMod")]
 	public class ThoriumVoidQuarterstaff : OrchidModGuardianQuarterstaff
 	{
-		public static int ThoriumVoidDustID { get; private set; } = -1;
 		public static int ThoriumLightCurseID { get; private set; } = -1;
+		public static int ThoriumVoidDustID { get; private set; } = -1;
 
 		public static Texture2D TextureLine;
 		public static Texture2D TextureLineBlur;
@@ -70,8 +70,8 @@ namespace OrchidMod.Content.Guardian.Weapons.Quarterstaves
 			
 			if (OrchidMod.ThoriumMod is { } thoriumMod)
 			{
-				ThoriumVoidDustID = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
 				ThoriumLightCurseID = thoriumMod.Find<ModBuff>("LightCurse").Type;
+				if (!Main.dedServ) ThoriumVoidDustID = thoriumMod.Find<ModDust>("VoidHeartDust").Type;
 			}
 		}
 
@@ -276,9 +276,10 @@ namespace OrchidMod.Content.Guardian.Weapons.Quarterstaves
 
 		public override void OnHit(Player player, OrchidGuardian guardian, NPC target, Projectile projectile, NPC.HitInfo hit, bool jabAttack, bool counterAttack)
 		{
-			int debuffType = OrchidMod.ThoriumMod is {} thoriumMod ? thoriumMod.Find<ModBuff>("LightCurse").Type : BuffID.ShadowFlame;
 			
-			target.AddBuff(debuffType, jabAttack ? 45 : 180);
+			if (ThoriumLightCurseID != -1)
+				target.AddBuff(ThoriumLightCurseID, jabAttack ? 60 : 180);
+			else target.AddBuff(BuffID.ShadowFlame, jabAttack ? 40 : 120);
 			if (!jabAttack && !counterAttack && HitNPCIndex != -1 && HitNPCLockTimer > 0 && target.whoAmI == HitNPCIndex) 
 			{
 				if (projectile.localAI[0] > 0) {
@@ -408,8 +409,7 @@ namespace OrchidMod.Content.Guardian.Weapons.Quarterstaves
 		
 		public override void AddRecipes()
 		{
-			var thoriumMod = OrchidMod.ThoriumMod;
-			if (OrchidMod.ThoriumMod != null)
+			if (OrchidMod.ThoriumMod is {} thoriumMod)
 			{
 				CreateRecipe()
 					.AddTile(TileID.MythrilAnvil)
