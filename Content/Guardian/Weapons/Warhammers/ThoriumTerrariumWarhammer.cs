@@ -7,6 +7,7 @@ namespace OrchidMod.Content.Guardian.Weapons.Warhammers
 {
 	public class ThoriumTerrariumWarhammer : OrchidModGuardianHammer
 	{
+		public static int ThoriumTerrariumBuffID { get; private set; } = -1;
 
 		public static readonly int[] PotentialDusts =
 		[
@@ -18,6 +19,12 @@ namespace OrchidMod.Content.Guardian.Weapons.Warhammers
             DustID.GemSapphire,
             DustID.GemAmethyst
         ];
+		
+		public override void SetStaticDefaults()
+		{
+			if (OrchidMod.ThoriumMod is { } thoriumMod)
+				ThoriumTerrariumBuffID = thoriumMod.Find<ModBuff>("TerrariumBacklash").Type;
+		}
 
 		public override void SafeSetDefaults()
 		{
@@ -57,27 +64,17 @@ namespace OrchidMod.Content.Guardian.Weapons.Warhammers
 			}
 		}
 
-		public override Color GetHammerGlowmaskColor(Player player, OrchidGuardian guardian, Projectile projectile, Color lightColor, bool OffHand)
-		{
-			return OffHand ? Main.DiscoColor : Color.White;
-		}
+		public override Color GetHammerGlowmaskColor(Player player, OrchidGuardian guardian, Projectile projectile, Color lightColor, bool OffHand) => OffHand ? Main.DiscoColor : Color.White;
+
 
 		public override void OnThrowHit(Player player, OrchidGuardian guardian, NPC target, Projectile projectile, float knockback, bool crit, bool Weak, bool OffHand)
 		{
-			var thoriumMod = OrchidMod.ThoriumMod;
-			if (thoriumMod != null)
-			{
-				target.AddBuff(thoriumMod.Find<ModBuff>("TerrariumBacklash").Type, Weak ? 120 : 300, false);
-			}
+			if (ThoriumTerrariumBuffID != -1) target.AddBuff(ThoriumTerrariumBuffID, Weak ? 120 : 300);
 		}
 
 		public override void OnMeleeHit(Player player, OrchidGuardian guardian, NPC target, Projectile projectile, float knockback, bool crit, bool FullyCharged, bool OffHand)
 		{
-			var thoriumMod = OrchidMod.ThoriumMod;
-			if (thoriumMod != null)
-			{
-				target.AddBuff(thoriumMod.Find<ModBuff>("TerrariumBacklash").Type, 120, false);
-			}
+			if (ThoriumTerrariumBuffID != -1) target.AddBuff(ThoriumTerrariumBuffID, 120);
 		}
 
 		public override void ExtraAI(Player player, OrchidGuardian guardian, Projectile projectile, bool OffHand)

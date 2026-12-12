@@ -11,12 +11,15 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using MonoMod.RuntimeDetour;
 using OrchidMod.Content.Guardian.Weapons.Warhammers;
+using Terraria.Audio;
 
 namespace OrchidMod.Common.Global.Items
 {
 	public partial class OrchidGlobalItem : GlobalItem, IPostSetupContent
 	{
 		private static readonly Dictionary<int, ClassTags> tagsByItemType = new();
+		/// <summary>Allows the application or modification of <c>ClassTags</c> to items after <see cref="ClassTagAttribute"/> is applied. Add new entries in <c>SetStaticDefaults</c>, since these get read in <c>PostSetupContent</c>.</summary>
+		public static Dictionary<int, ClassTags> tagsByItemTypeOverride = new();
 
 		// ...
 
@@ -44,6 +47,12 @@ namespace OrchidMod.Common.Global.Items
 
 				tagsByItemType.Add(modItem.Type, atr.Tag);
 			}
+
+			foreach (KeyValuePair<int, ClassTags> tagOverride in tagsByItemTypeOverride)
+			{
+				if (tagsByItemType.ContainsKey(tagOverride.Key) && tagOverride.Value.Equals(ClassTags.Without)) tagsByItemType.Remove(tagOverride.Key);
+				else tagsByItemType[tagOverride.Key] = tagOverride.Value;
+			}
 		}
 
 
@@ -63,6 +72,7 @@ namespace OrchidMod.Common.Global.Items
 		public override void Unload()
 		{
 			tagsByItemType.Clear();
+			tagsByItemTypeOverride.Clear();
 
 			_RightClickHook?.Dispose();
 			_RightClickHook = null;
@@ -70,9 +80,10 @@ namespace OrchidMod.Common.Global.Items
 
 		private void Detour_RightClick(orig_RightClick orig, Item item, Player player)
 		{
-			if (OrchidMod.ThoriumMod != null && item.type == OrchidMod.ThoriumMod.Find<ModItem>("MagicThorHammer").Type && ModContent.GetInstance<OrchidClientConfig>().GuardianThoriumThorsHammerConversion)
+			if (OrchidMod.ThoriumMod is {} thoriumMod && item.type == thoriumMod.Find<ModItem>("MagicThorHammer").Type)
 			{
 				item.ChangeItemType(ModContent.ItemType<ThoriumThorsHammerWarhammer>());
+				SoundEngine.PlaySound(SoundID.Grab);
 				return;
 			}
 			orig(item, player);
@@ -82,12 +93,12 @@ namespace OrchidMod.Common.Global.Items
 
 		public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
 		{
-			if (ModContent.GetInstance<OrchidClientConfig>().ShowClassTags && tagsByItemType.ContainsKey(item.type))
+			if (OrchidMod.OrchidClientConfig.ShowClassTags && tagsByItemType.ContainsKey(item.type))
 			{
 				AddClassTagToTooltips(item, tooltips);
 			}
 
-			if (ModContent.GetInstance<OrchidServerConfig>().LoadCrossmodContentWithoutRequiredMods && ModContent.GetInstance<OrchidClientConfig>().ShowModTags)
+			if (OrchidMod.OrchidServerConfig.LoadCrossmodContentWithoutRequiredMods && OrchidMod.OrchidClientConfig.ShowModTags)
 			{
 				var atr = item.ModItem?.GetType().GetCustomAttribute<CrossmodContentAttribute>();
 
@@ -97,7 +108,7 @@ namespace OrchidMod.Common.Global.Items
 				}
 			}
 
-			if (OrchidMod.ThoriumMod != null && item.type == OrchidMod.ThoriumMod.Find<ModItem>("MagicThorHammer").Type && ModContent.GetInstance<OrchidClientConfig>().GuardianThoriumThorsHammerConversion)
+			if (OrchidMod.ThoriumMod is {} thoriumMod && item.type == thoriumMod.Find<ModItem>("MagicThorHammer").Type && OrchidMod.OrchidServerConfig.GuardianThoriumThorsHammerConversion)
 			{
 				var index = tooltips.FindIndex(i => i.Mod.Equals("Terraria") && i.Name.Equals("Tooltip0"));
 				tooltips[index].Text = Language.GetTextValue("Mods.OrchidMod.Misc.ThoriumMagicThorHammer");
