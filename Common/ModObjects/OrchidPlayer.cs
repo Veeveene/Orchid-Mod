@@ -80,8 +80,10 @@ namespace OrchidMod.Common.ModObjects
 
 		// Equipment Fields (General)
 
-		/// <summary>Divides damage taken by the player by the sum of all damage resistance bonuses.</summary>
-		public float OrchidDamageResistance = 1f;
+		/// <summary> Divides damage taken by the player by the sum of all damage resistance bonuses. Increases are done by += </summary>
+		public StatModifier OrchidDamageResistance = StatModifier.Default;
+		/// <summary> If true, will not apply the damage resistance formula </summary>
+		public bool DamageResistanceDisable = false;
 		/// <summary>Chance of taking damage. Defaults to 1. Multiply this value instead of reducing it! If this value is 0 or lower the player has a 100% chance of dodging damage. Displays Black Belt's dodge visual.</summary>
 		public float OrchidDodgeChance = 1;
 
@@ -272,7 +274,8 @@ namespace OrchidMod.Common.ModObjects
 				}
 			}
 
-			OrchidDamageResistance = 1f;
+			OrchidDamageResistance = StatModifier.Default;
+			DamageResistanceDisable = false;
 			
 			for (int i = 0; i < 4; i++)
 			{
@@ -320,10 +323,7 @@ namespace OrchidMod.Common.ModObjects
 
 		public override void ModifyHurt(ref Player.HurtModifiers modifiers)
 		{
-			if (OrchidDamageResistance > 0) modifiers.FinalDamage /= OrchidDamageResistance;
-			else modifiers.FinalDamage *= 9999;
-			//idk if we'd ever have a situation where it's possible to hit -100% damage resistance but this makes it kill the player instead of throwing an exception
-			//seems fitting anyway
+			OrchidMod.Instance.ApplyDamageResistance(Mod, Player, ref modifiers.FinalDamage);
 		}
 
 		public override bool FreeDodge(Player.HurtInfo info)

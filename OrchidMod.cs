@@ -92,6 +92,8 @@ namespace OrchidMod
 			LoadContent();
 			LoadShaders();
 
+			DamageResistanceSystem_Load();
+
 			ThoriumMod = OrchidUtils.GetModWithPossibleNull("ThoriumMod");
 			BetterCaves = OrchidUtils.GetModWithPossibleNull("VervCaves");
 			Consolaria = OrchidUtils.GetModWithPossibleNull("Consolaria");
@@ -123,6 +125,8 @@ namespace OrchidMod
 				var instance = (IPostSetupContent)Activator.CreateInstance(type, null);
 				instance.PostSetupContent(this);
 			}
+
+			DamageResistanceSystem_PostSetupContent();
 
 			ThoriumModCalls();
 			//BossChecklistCalls();
@@ -264,6 +268,19 @@ namespace OrchidMod
 					Logger.WarnFormat("OrchidMod: Unknown Message type: {0}", msgType);
 					break;
 			}
+		}
+
+		public override object Call(params object[] args)
+		{
+			var damageResistanceSystemCalls = DamageResistanceSystem_Call(args);
+			if (damageResistanceSystemCalls != null)
+			{
+				return damageResistanceSystemCalls;
+			}
+
+			//Other calls here
+
+			return null;
 		}
 	}
 }
